@@ -12,6 +12,14 @@ from app.schemas.transaction import (
     TransactionResponse
 )
 
+from app.schemas.text_parser import (
+    TextParseRequest,
+    TextParseResponse,
+    CustomerMatch
+)
+
+from app.services.text_parser import parse_shopkeeper_text
+from app.services.customer_matcher import match_customer
 
 router = APIRouter(
     prefix="/transactions",
@@ -134,3 +142,42 @@ def create_transaction(
         )
 
     return transaction
+
+
+
+@router.post(
+    "/parse-text",
+    response_model=TextParseResponse
+)
+def parse_text_transaction(
+    data: TextParseRequest,
+    db: Session = Depends(get_db)
+):
+
+    result = parse_shopkeeper_text(data.text)
+
+    if not result.customer_name:
+        return result
+
+    match_result = match_customer(
+        db,
+        result.customer_name
+    )
+
+
+    result.customer_match_status = match_result["status"]
+
+    if match_result["status"] == "MATCHED":
+        result.customer_id = match_result["customer"].id
+
+    elif match_result["status"] == "MULTIPLE_MATCHES":
+        result.customer_matches = [
+            CustomerMatch(
+            id=customer.id,
+            name=customer.name,
+            phone=customer.phone
+            )
+        for customer in match_result["customer"]
+        ]
+
+    return result

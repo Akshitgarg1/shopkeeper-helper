@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from decimal import Decimal
 from datetime import datetime
 from typing import Literal
+from app.services.customer_matcher import match_customer
 
 
 class TransactionCreate(BaseModel):
